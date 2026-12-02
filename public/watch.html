@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CleanFlix — צפייה ישירה</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0b0f;
+      color: #fff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11, 11, 15, 0.92);
+      backdrop-filter: blur(12px);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .logo {
+      font-size: 24px;
+      font-weight: 800;
+      color: #e50914;
+      letter-spacing: -0.5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .logo span { color: #fff; }
+    .search-box {
+      flex: 1;
+      max-width: 520px;
+      display: flex;
+      gap: 8px;
+    }
+    .search-box input {
+      flex: 1;
+      background: #1a1a24;
+      border: 1px solid #2e2e3d;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+    }
+    .search-box input:focus { border-color: #e50914; }
+    .search-box button {
+      background: #e50914;
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .search-box button:hover { background: #f40612; }
+
+    main { padding: 24px; max-width: 1400px; margin: 0 auto; }
+    h2 { font-size: 20px; margin: 24px 0 14px; font-weight: 700; color: #f1f1f1; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #15151e;
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(229, 9, 20, 0.25);
+      border-color: rgba(229, 9, 20, 0.5);
+    }
+    .card img {
+      width: 100%;
+      aspect-ratio: 2/3;
+      object-fit: cover;
+      background: #1f1f2b;
+      display: block;
+    }
+    .card-info { padding: 10px; }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-meta { font-size: 12px; color: #999; margin-top: 4px; }
+
+    /* Player Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.92);
+      overflow-y: auto;
+      padding: 20px;
+    }
+    .modal.active { display: block; }
+    .modal-content {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: #14141c;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      background: #1b1b26;
+    }
+    .close-btn {
+      background: #2e2e3d;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .close-btn:hover { background: #e50914; }
+    .player-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16/9;
+      background: #000;
+    }
+    .player-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    .controls-bar {
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .server-btn {
+      background: #242433;
+      color: #fff;
+      border: 1px solid #38384d;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .server-btn.active { background: #e50914; border-color: #e50914; }
+    select {
+      background: #242433;
+      color: #fff;
+      border: 1px solid #38384d;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .episodes-grid {
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 10px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .ep-btn {
+      background: #1d1d29;
+      color: #ddd;
+      border: 1px solid #2e2e3f;
+      padding: 10px;
+      border-radius: 8px;
+      text-align: right;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .ep-btn:hover, .ep-btn.active {
+      background: #e50914;
+      color: #fff;
+      border-color: #e50914;
+    }
+    .loading { text-align: center; padding: 40px; color: #aaa; font-size: 16px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo" onclick="loadHome()">Clean<span>Flix</span> 🇮🇱</div>
+  <form class="search-box" onsubmit="doSearch(event)">
+    <input type="text" id="searchInput" placeholder="חפש סרט או סדרה (בעברית או באנגלית)..." />
+    <button type="submit">חפש</button>
+  </form>
+</header>
+
+<main id="mainContent">
+  <div class="loading">טוען קטלוג...</div>
+</main>
+
+<div class="modal" id="playerModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="modalTitle">טוען...</h3>
+      <button class="close-btn" onclick="closeModal()">✕ סגור</button>
+    </div>
+    <div class="player-wrap">
+      <iframe id="videoFrame" allowfullscreen referrerpolicy="origin"></iframe>
+    </div>
+    <div class="controls-bar" id="controlsBar">
+      <span>שרת צפייה:</span>
+      <button class="server-btn active" onclick="switchServer(0, this)">שרת 1 (VidSrc)</button>
+      <button class="server-btn" onclick="switchServer(1, this)">שרת 2 (Embed.su)</button>
+      <button class="server-btn" onclick="switchServer(2, this)">שרת 3 (AutoEmbed)</button>
+      <select id="seasonSelect" style="display:none" onchange="renderEpisodes()"></select>
+    </div>
+    <div class="episodes-grid" id="episodesGrid" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+  let currentItem = null;
+  let currentSeason = 1;
+  let currentEpisode = 1;
+  let currentServer = 0;
+  let seriesVideos = [];
+
+  async function loadHome() {
+    document.getElementById('searchInput').value = '';
+    const main = document.getElementById('mainContent');
+    main.innerHTML = '<div class="loading">טוען סדרות וסרטים...</div>';
+    try {
+      const res = await fetch('/api/catalog');
+      const data = await res.json();
+      main.innerHTML = `
+        <h2>🇮🇱 סדרות ישראליות</h2>
+        <div class="grid">${data.israeliSeries.map(cardHtml).join('')}</div>
+        <h2>🎬 סרטים ישראליים</h2>
+        <div class="grid">${data.israeliMovies.map(cardHtml).join('')}</div>
+      `;
+    } catch (e) {
+      main.innerHTML = '<div class="loading">שגיאה בטעינת הקטלוג</div>';
+    }
+  }
+
+  async function doSearch(e) {
+    e.preventDefault();
+    const q = document.getElementById('searchInput').value.trim();
+    if (!q) return loadHome();
+    const main = document.getElementById('mainContent');
+    main.innerHTML = '<div class="loading">מחפש...</div>';
+    try {
+      const res = await fetch('/api/search?q=' + encodeURIComponent(q));
+      const data = await res.json();
+      if (!data.results.length) {
+        main.innerHTML = '<div class="loading">לא נמצאו תוצאות עבור "' + q + '"</div>';
+        return;
+      }
+      main.innerHTML = `
+        <h2>תוצאות חיפוש עבור "${q}"</h2>
+        <div class="grid">${data.results.map(cardHtml).join('')}</div>
+      `;
+    } catch (err) {
+      main.innerHTML = '<div class="loading">שגיאה בחיפוש</div>';
+    }
+  }
+
+  function cardHtml(item) {
+    const poster = item.poster || 'https://via.placeholder.com/300x450/1a1a24/ffffff?text=' + encodeURIComponent(item.name);
+    const safeItem = encodeURIComponent(JSON.stringify({ id: item.id, type: item.type, name: item.name }));
+    return `
+      <div class="card" onclick="openItem('${safeItem}')">
+        <img src="${poster}" alt="${item.name}" loading="lazy" />
+        <div class="card-info">
+          <div class="card-title">${item.name}</div>
+          <div class="card-meta">${item.type === 'series' ? 'סדרה' : 'סרט'} ${item.releaseInfo ? '• ' + item.releaseInfo : ''}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  async function openItem(encoded) {
+    currentItem = JSON.parse(decodeURIComponent(encoded));
+    currentSeason = 1;
+    currentEpisode = 1;
+    currentServer = 0;
+    document.getElementById('modalTitle').textContent = currentItem.name;
+    document.getElementById('playerModal').classList.add('active');
+    document.getElementById('seasonSelect').style.display = 'none';
+    document.getElementById('episodesGrid').style.display = 'none';
+
+    if (currentItem.type === 'series') {
+      try {
+        const res = await fetch(`/api/meta/series/${currentItem.id}`);
+        const data = await res.json();
+        seriesVideos = data.videos || [];
+        if (seriesVideos.length > 0) {
+          const seasons = [...new Set(seriesVideos.map(v => v.season).filter(s => s > 0))].sort((a,b) => a - b);
+          const sel = document.getElementById('seasonSelect');
+          sel.innerHTML = seasons.map(s => `<option value="${s}">עונה ${s}</option>`).join('');
+          sel.style.display = 'inline-block';
+          currentSeason = seasons[0] || 1;
+          renderEpisodes();
+        }
+      } catch (e) {}
+    }
+    updatePlayer();
+  }
+
+  function renderEpisodes() {
+    currentSeason = parseInt(document.getElementById('seasonSelect').value, 10) || 1;
+    const eps = seriesVideos.filter(v => v.season === currentSeason).sort((a,b) => a.episode - b.episode);
+    const grid = document.getElementById('episodesGrid');
+    grid.style.display = 'grid';
+    grid.innerHTML = eps.map(ep => `
+      <button class="ep-btn ${ep.episode === currentEpisode ? 'active' : ''}" onclick="selectEpisode(${ep.episode})">
+        פרק ${ep.episode}${ep.title ? ' - ' + ep.title : ''}
+      </button>
+    `).join('');
+  }
+
+  function selectEpisode(ep) {
+    currentEpisode = ep;
+    renderEpisodes();
+    updatePlayer();
+  }
+
+  function switchServer(idx, btn) {
+    currentServer = idx;
+    document.querySelectorAll('.server-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    updatePlayer();
+  }
+
+  function updatePlayer() {
+    const frame = document.getElementById('videoFrame');
+    const id = currentItem.id;
+    const isSeries = currentItem.type === 'series';
+    let url = '';
+
+    if (currentServer === 0) {
+      url = isSeries
+        ? `https://vidsrc.cc/v2/embed/tv/${id}/${currentSeason}/${currentEpisode}`
+        : `https://vidsrc.cc/v2/embed/movie/${id}`;
+    } else if (currentServer === 1) {
+      url = isSeries
+        ? `https://embed.su/embed/tv/${id}/${currentSeason}/${currentEpisode}`
+        : `https://embed.su/embed/movie/${id}`;
+    } else {
+      url = isSeries
+        ? `https://player.autoembed.cc/embed/tv/${id}/${currentSeason}/${currentEpisode}`
+        : `https://player.autoembed.cc/embed/movie/${id}`;
+    }
+    frame.src = url;
+  }
+
+  function closeModal() {
+    document.getElementById('playerModal').classList.remove('active');
+    document.getElementById('videoFrame').src = '';
+  }
+
+  loadHome();
+</script>
+</body>
+</html>
