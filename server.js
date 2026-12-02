@@ -669,6 +669,62 @@ app.get("/sub/download", async (req, res) => {
   }
 });
 
+// 6. אתר הצפייה הישירה CleanFlix (ללא טורנטים)
+const path = require("path");
+
+app.get("/watch", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "watch.html"));
+});
+
+app.get("/api/catalog", (req, res) => {
+  res.json({
+    israeliSeries: ISRAELI_SERIES,
+    israeliMovies: ISRAELI_MOVIES
+  });
+});
+
+app.get("/api/search", async (req, res) => {
+  const q = (req.query.q || "").trim();
+  if (!q) return res.json({ results: [] });
+
+  const localMatches = [...ISRAELI_SERIES, ...ISRAELI_MOVIES].filter(item =>
+    item.name.toLowerCase().includes(q.toLowerCase()) ||
+    item.description.toLowerCase().includes(q.toLowerCase())
+  );
+
+  try {
+    const [mRes, sRes] = await Promise.all([
+      fetch(`https://v3-cinemeta.strem.io/catalog/movie/top/search=${encodeURIComponent(q)}.json`, { signal: AbortSignal.timeout(4000) }),
+      fetch(`https://v3-cinemeta.strem.io/catalog/series/top/search=${encodeURIComponent(q)}.json`, { signal: AbortSignal.timeout(4000) })
+    ]);
+    const mData = mRes.ok ? await mRes.json() : { metas: [] };
+    const sData = sRes.ok ? await sRes.json() : { metas: [] };
+
+    const combined = [...localMatches, ...(mData.metas || []).slice(0, 12), ...(sData.metas || []).slice(0, 12)];
+    const seen = new Set();
+    const unique = combined.filter(item => {
+      if (seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+    res.json({ results: unique });
+  } catch (err) {
+    res.json({ results: localMatches });
+  }
+});
+
+app.get("/api/meta/:type/:id", async (req, res) => {
+  const { type, id } = req.params;
+  try {
+    const r = await fetch(`https://v3-cinemeta.strem.io/meta/${type}/${id}.json`, { signal: AbortSignal.timeout(5000) });
+    if (r.ok) {
+      const data = await r.json();
+      return res.json(data.meta || {});
+    }
+  } catch (err) {}
+  res.json({});
+});
+
 // שילוב ממשק התוסף של Stremio
 const addonRouter = getRouter(builder.getInterface());
 app.use(addonRouter);
